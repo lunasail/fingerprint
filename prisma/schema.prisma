@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  role          String   @default("USER")
+  banned        Boolean  @default(false)
+  banReason     String?
+  
+  accounts     Account[]
+  sessions     Session[]
+  fingerprints Fingerprint[]
+  fraudAlerts  FraudAlert[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  accountId         String
+  providerId        String
+  accessToken       String?
+  refreshToken      String?
+  idToken           String?
+  accessTokenExpiresAt DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope             String?
+  password          String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  @@unique([identifier, value])
+}
+
+model Fingerprint {
+  id           String   @id @default(cuid())
+  visitorId    String
+  userId       String
+  ipAddress    String?
+  confidence   Float?
+  createdAt    DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+  requestId    String?
+  suspectScore Float?
+  smartSignals Json?
+  
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fraudAlerts FraudAlert[]
+  
+  @@index([visitorId])
+  @@index([userId])
+}
+
+model FraudAlert {
+  id            String   @id @default(cuid())
+  fingerprintId String
+  userId        String
+  reason        String
+  severity      String
+  resolved      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  
+  fingerprint Fingerprint @relation(fields: [fingerprintId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([fingerprintId])
+  @@index([userId])
+  @@index([resolved])
+}

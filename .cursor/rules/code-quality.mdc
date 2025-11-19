@@ -1,0 +1,238 @@
+---
+alwaysApply: true
+---
+
+# Code Quality Standards
+
+## Biome Configuration
+Biome handles linting and formatting. Configuration in [biome.json](mdc:biome.json).
+
+### Auto-formatting
+VS Code settings in [.vscode/settings.json](mdc:.vscode/settings.json):
+- Format on save enabled
+- Auto-organize imports
+- Fix all issues on save
+
+### Commands
+```bash
+bun run format  # Format all files
+bun run lint    # Check for errors
+```
+
+## Code Style Rules
+
+### No Code Comments
+Code should be self-documenting. Use:
+- Descriptive variable names
+- Clear function names
+- Proper TypeScript types
+- Logical code structure
+
+### Semicolons
+Always use semicolons (enforced by Biome)
+
+### Quotes
+Use double quotes for strings (enforced by Biome)
+
+### Arrow Functions
+Always use arrow parentheses:
+```typescript
+// Good
+const fn = (x) => x + 1;
+
+// Bad
+const fn = x => x + 1;
+```
+
+### Trailing Commas
+Use ES5 trailing commas:
+```typescript
+const obj = {
+  a: 1,
+  b: 2,
+};
+```
+
+### Line Width
+Maximum 100 characters per line
+
+### Indentation
+2 spaces (no tabs)
+
+## Import Rules
+
+### Path Aliases
+Use `@/` for imports from `src/`:
+```typescript
+import { prisma } from "@/lib/db";
+import { Button } from "@/components/ui/button";
+```
+
+### Import Organization
+Automatically organized by Biome:
+1. Type imports (with `type` keyword)
+2. External packages
+3. Internal modules
+4. Components
+5. Utilities
+
+### Type Imports
+Use inline `type` keyword:
+```typescript
+import { type NextRequest, NextResponse } from "next/server";
+```
+
+## React Patterns
+
+### Client Components
+Always declare at top:
+```typescript
+"use client";
+
+import { useState } from "react";
+```
+
+### Server Components
+Default - no "use client" directive:
+```typescript
+export default async function Page() {
+  const data = await fetchData();
+  return <div>{data}</div>;
+}
+```
+
+### Hooks
+- Only in client components
+- At top level of component
+- Use proper TypeScript types
+
+### Props
+Always define interface for props:
+```typescript
+interface Props {
+  title: string;
+  optional?: boolean;
+}
+
+export function Component({ title, optional }: Props) {
+  // Component
+}
+```
+
+## Error Handling
+
+### Try-Catch
+Always use try-catch for async operations:
+```typescript
+try {
+  const result = await operation();
+  return result;
+} catch (error) {
+  console.error("Operation failed:", error);
+  throw new Error("User-friendly message");
+}
+```
+
+### API Errors
+Return proper HTTP status codes:
+```typescript
+return NextResponse.json(
+  { error: "Message" },
+  { status: 400 } // 400, 401, 403, 404, 500
+);
+```
+
+## Database Queries
+
+### Always Include Error Handling
+```typescript
+try {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+  
+  if (!user) {
+    return NextResponse.json(
+      { error: "User not found" },
+      { status: 404 }
+    );
+  }
+  
+  return NextResponse.json(user);
+} catch (error) {
+  console.error("Database error:", error);
+  return NextResponse.json(
+    { error: "Failed to fetch user" },
+    { status: 500 }
+  );
+}
+```
+
+### Use Proper Relations
+```typescript
+const user = await prisma.user.findUnique({
+  where: { id: userId },
+  include: {
+    fingerprints: true,
+    fraudAlerts: {
+      where: { resolved: false },
+    },
+  },
+});
+```
+
+## Performance
+
+### Avoid N+1 Queries
+Use `include` or `select` to fetch related data:
+```typescript
+// Good
+const users = await prisma.user.findMany({
+  include: { fingerprints: true },
+});
+
+// Bad
+const users = await prisma.user.findMany();
+for (const user of users) {
+  const fingerprints = await prisma.fingerprint.findMany({
+    where: { userId: user.id },
+  });
+}
+```
+
+### Use Proper Indexes
+Defined in [prisma/schema.prisma](mdc:prisma/schema.prisma):
+```prisma
+@@index([visitorId])
+@@index([userId])
+```
+
+## Security
+
+### Never Expose Secrets
+- Use environment variables
+- Never commit `.env` files
+- Use `NEXT_PUBLIC_` prefix for client-side vars only
+
+### Validate Input
+Always validate user input:
+```typescript
+if (!email || !password) {
+  return NextResponse.json(
+    { error: "Email and password required" },
+    { status: 400 }
+  );
+}
+```
+
+### Sanitize Database Queries
+Prisma handles SQL injection prevention automatically
+
+### Check Authorization
+Always verify user permissions:
+```typescript
+const session = await auth.api.getSession({ headers });
+if (!session) {
+  return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+}
+```

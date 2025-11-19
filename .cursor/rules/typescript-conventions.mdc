@@ -1,0 +1,145 @@
+---
+globs: *.ts,*.tsx
+---
+
+# TypeScript Conventions
+
+## General Rules
+- **NO code comments** - code should be self-documenting
+- Use proper TypeScript types, avoid `any`
+- Use `type` for inline type keywords when importing types
+- Functional React components only (no class components)
+
+## Import Organization
+Imports are automatically organized by Biome. Order:
+1. External packages (React, Next.js, etc.)
+2. Internal components
+3. UI components
+4. Utilities and lib files
+
+Example:
+```typescript
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { FraudBadge } from "@/components/FraudBadge";
+import { Button } from "@/components/ui/button";
+import { prisma } from "@/lib/db";
+```
+
+## Type Imports
+Use inline `type` keyword for type-only imports:
+```typescript
+import { type NextRequest, NextResponse } from "next/server";
+```
+
+## Component Types
+```typescript
+interface ComponentProps {
+  title: string;
+  optional?: boolean;
+  children?: React.ReactNode;
+}
+
+export function Component({ title, optional, children }: ComponentProps) {
+  // Component logic
+}
+```
+
+## API Route Types
+```typescript
+import { type NextRequest, NextResponse } from "next/server";
+
+export async function POST(req: NextRequest) {
+  // Route logic
+}
+```
+
+## Async/Await
+Always use async/await, never use `.then()` chains:
+```typescript
+// Good
+const data = await fetchData();
+
+// Bad
+fetchData().then(data => { });
+```
+
+## Error Handling
+```typescript
+try {
+  const result = await operation();
+  return NextResponse.json(result);
+} catch (error) {
+  console.error("Error description:", error);
+  return NextResponse.json(
+    { error: "User-friendly message" },
+    { status: 500 }
+  );
+}
+```
+
+## State Management
+Use React hooks:
+```typescript
+const [state, setState] = useState<Type>(initialValue);
+const [loading, setLoading] = useState(false);
+```
+
+## Form Handling
+```typescript
+const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  
+  try {
+    // Form logic
+  } catch (err) {
+    setError("Error message");
+  } finally {
+    setLoading(false);
+  }
+};
+```
+
+## Server Components
+```typescript
+export default async function ServerComponent() {
+  const data = await fetchData();
+  return <div>{data}</div>;
+}
+```
+
+## Client Components
+```typescript
+"use client";
+
+export default function ClientComponent() {
+  const [state, setState] = useState();
+  return <div>{state}</div>;
+}
+```
+
+## Prisma Queries
+```typescript
+const user = await prisma.user.findUnique({
+  where: { id: userId },
+  include: {
+    fingerprints: true,
+    fraudAlerts: {
+      where: { resolved: false },
+    },
+  },
+});
+```
+
+## Type Assertions
+Avoid type assertions. If needed, use proper type guards:
+```typescript
+// Good
+if (user && user.role === "ADMIN") {
+  // Admin logic
+}
+
+// Avoid
+const admin = user as AdminUser;
+```

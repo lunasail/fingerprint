@@ -1,0 +1,171 @@
+---
+description: Rules and patterns for implementing fraud detection features
+---
+
+# Fraud Detection Implementation Guide
+
+## Core Fraud Detection Logic
+All fraud detection utilities are in [src/lib/fingerprint.ts](mdc:src/lib/fingerprint.ts)
+
+## Fraud Severity Levels
+- **LOW**: 2 active accounts from same device
+- **MEDIUM**: 3+ active accounts from same device (triggers auto-ban)
+- **HIGH**: Device associated with banned users
+
+## Key Functions
+
+### checkFingerprintFraud
+Checks if a fingerprint is associated with fraud:
+```typescript
+const fraudCheck = await checkFingerprintFraud(visitorId);
+// Returns: { isFraud, reason?, severity?, bannedUserCount?, existingAccountCount? }
+```
+
+### saveFingerprintData
+Saves fingerprint data for a user:
+```typescript
+await saveFingerprintData(userId, {
+  visitorId,
+  requestId,
+  confidence,
+  ipAddress,
+});
+```
+
+### createFraudAlert
+Creates a fraud alert:
+```typescript
+await createFraudAlert(userId, fingerprintId, reason, severity);
+```
+
+### autobanIfNeeded
+Auto-bans user if threshold exceeded:
+```typescript
+const wasBanned = await autobanIfNeeded(userId, visitorId);
+```
+
+## Signup Flow with Fraud Detection
+
+1. Collect fingerprint using `useVisitorData` hook
+2. Check for fraud before account creation
+3. Show warning dialog if fraud detected
+4. Allow user to proceed or cancel
+5. Save fingerprint after successful signup
+6. Create fraud alert if needed
+7. Auto-ban if threshold exceeded
+
+Example from [src/app/signup/page.tsx](mdc:src/app/signup/page.tsx):
+```typescript
+const { data: fingerprintData, error: fingerprintError } = useVisitorData(
+  { extendedResult: true },
+  { immediate: true }
+);
+
+// Check fraud before signup
+const fraudCheckResponse = await fetch("/api/fraud/check", {
+  method: "POST",
+  body: JSON.stringify({ visitorId: fingerprintData.visitorId }),
+});
+
+const fraudCheck = await fraudCheckResponse.json();
+
+if (fraudCheck.isFraud) {
+  // Show warning dialog
+  setFraudWarning({
+    show: true,
+    message: fraudCheck.reason,
+    severity: fraudCheck.severity,
+  });
+  return;
+}
+```
+
+## Login Flow
+
+1. Collect fingerprint
+2. Update `lastSeenAt` timestamp
+3. Track device changes
+
+## Admin Actions
+
+### Ban User
+```typescript
+await fetch("/api/admin/ban-user", {
+  method: "POST",
+  body: JSON.stringify({ userId, reason }),
+});
+```
+
+### Unban User
+```typescript
+await fetch("/api/admin/unban-user", {
+  method: "POST",
+  body: JSON.stringify({ userId }),
+});
+```
+
+### Resolve Fraud Alert
+```typescript
+await fetch("/api/admin/resolve-alert", {
+  method: "POST",
+  body: JSON.stringify({ alertId }),
+});
+```
+
+## Database Schema
+
+### Fingerprint Model
+- `visitorId`: Unique device identifier from Fingerprint.com
+- `userId`: Associated user
+- `ipAddress`: IP address (optional)
+- `confidence`: Fingerprint confidence score
+- `createdAt`: First seen timestamp
+- `lastSeenAt`: Last activity timestamp
+
+### FraudAlert Model
+- `fingerprintId`: Associated fingerprint
+- `userId`: Flagged user
+- `reason`: Fraud detection reason
+- `severity`: LOW | MEDIUM | HIGH
+- `resolved`: Whether alert has been reviewed
+
+## Fingerprint.com Integration
+
+### Provider Setup
+Wrapped in [src/components/Providers.tsx](mdc:src/components/Providers.tsx):
+```typescript
+<FpjsProvider
+  loadOptions={{
+    apiKey: process.env.NEXT_PUBLIC_FINGERPRINT_API_KEY,
+    region: "us",
+  }}
+  cacheTimeInSeconds={60}
+>
+  {children}
+</FpjsProvider>
+```
+
+### Using the Hook
+```typescript
+const { data, isLoading, error } = useVisitorData(
+  { extendedResult: true },
+  { immediate: true }
+);
+
+// data.visitorId - unique device ID
+// data.confidence.score - confidence level
+// data.ip - IP address
+// data.requestId - request identifier
+```
+
+## Error Handling
+Always handle fingerprint loading errors:
+```typescript
+{fingerprintError && (
+  <Alert variant="destructive">
+    <AlertDescription>
+      Failed to load fingerprint. Please disable your ad blocker.
+    </AlertDescription>
+  </Alert>
+)}
+```

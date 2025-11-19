@@ -1,0 +1,76 @@
+---
+alwaysApply: true
+---
+
+# Fingerprint Fraud Detection - Project Structure
+
+## Tech Stack
+- **Runtime**: Bun (NOT Node.js)
+- **Framework**: Next.js 16 (App Router)
+- **Database**: SQLite with Prisma ORM
+- **Authentication**: Better Auth (email/password)
+- **Styling**: Tailwind CSS v4
+- **UI Components**: shadcn/ui
+- **Fingerprinting**: Fingerprint.com (@fingerprintjs/fingerprintjs-pro-react)
+- **Code Quality**: Biome (linting & formatting)
+
+## Project Structure
+
+### Core Files
+- [prisma/schema.prisma](mdc:prisma/schema.prisma) - Database schema with User, Account, Session, Fingerprint, and FraudAlert models
+- [src/lib/auth.ts](mdc:src/lib/auth.ts) - Better Auth server configuration
+- [src/lib/auth-client.ts](mdc:src/lib/auth-client.ts) - Better Auth client helpers
+- [src/lib/db.ts](mdc:src/lib/db.ts) - Prisma client singleton
+- [src/lib/fingerprint.ts](mdc:src/lib/fingerprint.ts) - Fraud detection logic and fingerprint utilities
+- [src/proxy.ts](mdc:src/proxy.ts) - Route protection and role-based access control
+
+### Pages
+- [src/app/page.tsx](mdc:src/app/page.tsx) - Landing page
+- [src/app/signup/page.tsx](mdc:src/app/signup/page.tsx) - Signup with fraud detection
+- [src/app/login/page.tsx](mdc:src/app/login/page.tsx) - Login page
+- [src/app/dashboard/page.tsx](mdc:src/app/dashboard/page.tsx) - User dashboard (protected)
+- [src/app/admin/page.tsx](mdc:src/app/admin/page.tsx) - Admin panel (ADMIN role only)
+
+### API Routes
+- [src/app/api/auth/[...all]/route.ts](mdc:src/app/api/auth/[...all]/route.ts) - Better Auth handler
+- [src/app/api/fraud/check/route.ts](mdc:src/app/api/fraud/check/route.ts) - Check fingerprint for fraud
+- [src/app/api/fraud/save-fingerprint/route.ts](mdc:src/app/api/fraud/save-fingerprint/route.ts) - Save fingerprint on signup
+- [src/app/api/fraud/update-fingerprint/route.ts](mdc:src/app/api/fraud/update-fingerprint/route.ts) - Update fingerprint on login
+- [src/app/api/admin/*](mdc:src/app/api/admin/) - Admin API routes (users, ban/unban, fraud alerts)
+
+### Components
+- [src/components/Providers.tsx](mdc:src/components/Providers.tsx) - Client component wrapping FpjsProvider
+- [src/components/ui/](mdc:src/components/ui/) - shadcn/ui components
+- [src/components/FingerprintDisplay.tsx](mdc:src/components/FingerprintDisplay.tsx) - Display fingerprint info
+- [src/components/FraudBadge.tsx](mdc:src/components/FraudBadge.tsx) - Fraud severity badge
+- [src/components/UserStatusBadge.tsx](mdc:src/components/UserStatusBadge.tsx) - User banned/active status
+- [src/components/SignOutButton.tsx](mdc:src/components/SignOutButton.tsx) - Client-side sign out
+
+## Key Patterns
+
+### Database Access
+Always use the Prisma client from [src/lib/db.ts](mdc:src/lib/db.ts):
+```typescript
+import { prisma } from "@/lib/db";
+```
+
+### Authentication
+- Server-side: Use `auth` from [src/lib/auth.ts](mdc:src/lib/auth.ts)
+- Client-side: Use `signIn`, `signUp`, `signOut`, `useSession` from [src/lib/auth-client.ts](mdc:src/lib/auth-client.ts)
+
+### Fingerprint Integration
+- Provider wraps app in [src/app/layout.tsx](mdc:src/app/layout.tsx) via [src/components/Providers.tsx](mdc:src/components/Providers.tsx)
+- Use `useVisitorData` hook in client components
+- Fraud detection logic in [src/lib/fingerprint.ts](mdc:src/lib/fingerprint.ts)
+
+## Environment Variables
+Stored in `.env` (NOT `.env.local` for Prisma compatibility):
+- `DATABASE_URL` - SQLite database path
+- `BETTER_AUTH_SECRET` - Auth secret key
+- `BETTER_AUTH_URL` - Base URL for auth
+- `NEXT_PUBLIC_FINGERPRINT_API_KEY` - Fingerprint.com API key
+
+## Important Notes
+- No `prisma.config.ts` file - Prisma reads directly from `.env`
+- proxy uses Node.js runtime (not Edge) due to Better Auth requirements
+- Prisma client generated to `src/generated/prisma`

@@ -1,0 +1,174 @@
+---
+description: Authentication patterns using Better Auth
+---
+
+# Authentication with Better Auth
+
+## Server-Side Auth
+Use [src/lib/auth.ts](mdc:src/lib/auth.ts) for server-side operations:
+
+```typescript
+import { auth } from "@/lib/auth";
+
+// Get session in API routes
+const session = await auth.api.getSession({
+  headers: request.headers,
+});
+
+// Get session in Server Components
+import { headers } from "next/headers";
+const headersList = await headers();
+const session = await auth.api.getSession({
+  headers: headersList,
+});
+```
+
+## Client-Side Auth
+Use [src/lib/auth-client.ts](mdc:src/lib/auth-client.ts) for client components:
+
+```typescript
+import { signIn, signUp, signOut, useSession } from "@/lib/auth-client";
+
+// Sign up
+const { data, error } = await signUp.email({
+  email,
+  password,
+  name,
+});
+
+// Sign in
+const { data, error } = await signIn.email({
+  email,
+  password,
+});
+
+// Sign out
+await signOut();
+
+// Get session (hook)
+const { data: session } = useSession();
+```
+
+## proxy Protection
+[src/proxy.ts](mdc:src/proxy.ts) protects routes:
+
+- `/dashboard/*` - Requires authentication
+- `/admin/*` - Requires ADMIN role
+- `/login`, `/signup` - Redirects if already authenticated
+
+```typescript
+export const runtime = "nodejs"; // Required for Better Auth
+
+export async function proxy(request: NextRequest) {
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
+  
+  if (!session) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
+  
+  // Check admin role
+  if (pathname.startsWith("/admin")) {
+    const { prisma } = await import("@/lib/db");
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { role: true },
+    });
+    
+    if (user?.role !== "ADMIN") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  }
+}
+```
+
+## Database Schema
+
+### User Model
+- `id`: Unique identifier
+- `name`: User's name
+- `email`: Email address (unique)
+- `emailVerified`: Email verification status
+- `role`: USER | ADMIN
+- `banned`: Ban status
+- `banReason`: Reason for ban
+
+### Account Model
+- Stores authentication credentials
+- `password`: Hashed password (stored here, not in User)
+- `providerId`: Auth provider (e.g., "credential")
+
+### Session Model
+- Manages active sessions
+- `token`: Session token
+- `expiresAt`: Expiration timestamp
+- `ipAddress`, `userAgent`: Device info
+
+## Protected API Routes
+Always check authentication in API routes:
+
+```typescript
+export async function POST(req: NextRequest) {
+  const session = await auth.api.getSession({
+    headers: req.headers,
+  });
+  
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  
+  // Check admin role
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+  });
+  
+  if (user?.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  
+  // API logic
+}
+```
+
+## Creating Admin Users
+Use the script [scripts/create-admin.ts](mdc:scripts/create-admin.ts):
+
+```bash
+bun run create-admin user@example.com
+```
+
+Or manually update in database:
+```typescript
+await prisma.user.update({
+  where: { email: "user@example.com" },
+  data: { role: "ADMIN" },
+});
+```
+
+## Sign Out Button Pattern
+Client component for sign out:
+
+```typescript
+"use client";
+
+import { signOut } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
+
+export function SignOutButton() {
+  const router = useRouter();
+  
+  const handleSignOut = async () => {
+    await signOut();
+    router.push("/");
+  };
+  
+  return <Button onClick={handleSignOut}>Sign Out</Button>;
+}
+```
+
+## Session Management
+- Sessions are stored in database
+- Token-based authentication
+- Automatic session refresh
+- Device tracking (IP, user agent)

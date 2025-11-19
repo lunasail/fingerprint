@@ -1,0 +1,143 @@
+---
+alwaysApply: true
+---
+
+# Design & Styling Guidelines
+
+## UI Framework
+- **Components**: shadcn/ui ONLY - no custom component libraries
+- **Theme**: Default mono theme (black/white/gray scale)
+- **Icons**: @iconify/react for all icons
+
+## Styling Rules
+
+### Tailwind CSS
+- Use Tailwind CSS v4 classes exclusively
+- Mobile-first approach - start with base styles, add breakpoints as needed
+- Always include hover transitions on interactive elements
+- Use semantic color classes: `bg-background`, `text-foreground`, `border-border`
+
+### Color Palette
+- **NO custom colors** - use shadcn/ui's default palette
+- **NO gradients** - keep it clean and monochromatic
+- Use variants: `default`, `destructive`, `outline`, `secondary`, `ghost`
+
+### Component Patterns
+
+#### Cards
+```tsx
+<Card>
+  <CardHeader>
+    <CardTitle>Title</CardTitle>
+    <CardDescription>Description</CardDescription>
+  </CardHeader>
+  <CardContent>
+    {/* Content */}
+  </CardContent>
+</Card>
+```
+
+#### Buttons
+```tsx
+<Button variant="default">Primary Action</Button>
+<Button variant="outline">Secondary Action</Button>
+<Button variant="destructive">Danger Action</Button>
+```
+
+#### Alerts
+```tsx
+<Alert variant="default">
+  <AlertDescription>Info message</AlertDescription>
+</Alert>
+
+<Alert variant="destructive">
+  <AlertDescription>Error message</AlertDescription>
+</Alert>
+```
+
+### Layout Guidelines
+- Use `min-h-screen` for full-height pages
+- Center content with `flex items-center justify-center`
+- Max width containers: `max-w-md`, `max-w-4xl`, `max-w-6xl`, `max-w-7xl`
+- Consistent spacing: `space-y-4`, `space-y-6`, `gap-4`, `gap-6`
+- Padding: `p-4`, `p-8` for mobile/desktop respectively
+
+### Responsive Design
+```tsx
+// Mobile first
+<div className="p-4 md:p-8">
+  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {/* Content */}
+  </div>
+</div>
+```
+
+### Hover States
+Always add transitions:
+```tsx
+<Link className="underline hover:text-primary transition-colors">
+  Link Text
+</Link>
+
+<Button className="hover:bg-accent transition-colors">
+  Button
+</Button>
+```
+
+## Typography
+- Headings: `text-3xl font-bold`, `text-4xl md:text-6xl font-bold`
+- Body: Default font size with `text-muted-foreground` for secondary text
+- Code: `<code className="text-xs bg-muted px-2 py-1 rounded">`
+- Small text: `text-sm`, `text-xs`
+
+## Forms
+```tsx
+<div className="space-y-2">
+  <Label htmlFor="field">Label</Label>
+  <Input
+    id="field"
+    type="text"
+    disabled={loading}
+  />
+</div>
+```
+
+## Tables
+Use shadcn/ui Table components with proper structure:
+```tsx
+<Table>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Column</TableHead>
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Data</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+## Badges
+```tsx
+<Badge variant="outline">Status</Badge>
+<Badge variant="destructive">Error</Badge>
+```
+
+## Dialogs
+```tsx
+<Dialog open={open} onOpenChange={setOpen}>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Title</DialogTitle>
+      <DialogDescription>Description</DialogDescription>
+    </DialogHeader>
+    {/* Content */}
+    <DialogFooter>
+      <Button variant="outline">Cancel</Button>
+      <Button>Confirm</Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+```
